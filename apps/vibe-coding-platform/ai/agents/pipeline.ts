@@ -582,3 +582,68 @@ export async function runFullPipeline(
 
   return { ctx, spec }
 }
+
+export async function runFastPipeline(
+  userPrompt: string,
+  conversationContext: string,
+  onProgress?: ProgressCallback
+): Promise<{ ctx: PipelineContext; spec: string; clarificationNeeded?: string }> {
+  const ctx: PipelineContext = {
+    userPrompt,
+    conversationContext,
+  }
+
+  try {
+    const phase1 = await runPhase1(userPrompt, conversationContext, onProgress)
+    ctx.phase1 = phase1
+  } catch (error) {
+    if (error instanceof PipelineNonViableError) {
+      return {
+        ctx,
+        spec: '',
+        clarificationNeeded: error.clarification,
+      }
+    }
+    throw error
+  }
+
+  ctx.phase2 = await runPhase2(ctx, onProgress)
+
+  const spec = `# FAST EXECUTION SPEC (GPT-5 Mini → Kimi K2.5)
+
+## OPTIMIZED PROMPT BRIEF
+${ctx.phase1!.brief.emotionalBrief}
+
+## BUILD INTENT
+- Mode: ${ctx.phase1!.promptAnalysis.buildIntent}
+- Product Category: ${ctx.phase1!.promptAnalysis.productCategory}
+- Scale: ${ctx.phase1!.promptAnalysis.scaleSignal}
+
+## CLONE / REFERENCE TARGETS
+${ctx.phase1!.promptAnalysis.cloneTargets.length
+  ? ctx.phase1!.promptAnalysis.cloneTargets.map((t) => `- ${t.name}${t.url ? ` (${t.url})` : ''}`).join('\n')
+  : '- None explicitly provided'}
+
+## FIRECRAWL SCREENSHOT REFERENCES
+${ctx.phase2!.referenceScreenshots?.length
+  ? ctx.phase2!.referenceScreenshots.map((s) => `- [${s.source}] ${s.url}: ${s.screenshot}`).join('\n')
+  : '- None captured (proceed with researched descriptions)'}
+
+## COMPETITOR RESEARCH SNAPSHOT
+- Benchmark: ${ctx.phase2!.competitorResearch.designBenchmark}
+${ctx.phase2!.competitorResearch.competitors.slice(0, 3).map((c) => `- ${c.name}: ${c.visualPatterns.layout}, ${c.visualPatterns.typography}, ${c.visualPatterns.colorScheme}`).join('\n')}
+
+## EXECUTION DIRECTIVE FOR KIMI K2.5
+1. Build production-ready code directly from this brief.
+2. If mode=clone, recreate structure/layout hierarchy from screenshot references as closely as possible.
+3. If mode=project, adapt strongest references to the user's prompt (do not copy brands directly).
+4. Prefer approved UI/component/icon/animation libraries where useful (HeroUI, shadcn-compatible primitives, Radix, lucide-react, framer-motion, etc.).
+5. Always update naming, brand copy, and domain language to match the user's request.
+
+## APPROVED DEPENDENCIES
+${formatWhitelistForPrompt()}
+`
+
+  report(onProgress, { phase: 'Pipeline', agent: 'Fast mode complete', status: 'complete', detail: `Generated ${spec.length} character spec` })
+  return { ctx, spec }
+}
