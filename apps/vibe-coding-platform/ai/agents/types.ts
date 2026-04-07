@@ -8,6 +8,11 @@ export const npmPackageSchema = z.object({
 export type NpmPackage = z.infer<typeof npmPackageSchema>
 
 export const promptAnalysisSchema = z.object({
+  buildIntent: z.enum(['clone', 'project']).describe('Whether user is asking for a full clone of an existing app/site ("clone") or an original/custom product build ("project")'),
+  cloneTargets: z.array(z.object({
+    name: z.string().describe('Brand/app/site name to clone'),
+    url: z.string().nullable().describe('If known, exact URL for the clone target'),
+  })).describe('Clone targets extracted from prompt. Empty for non-clone requests.'),
   productCategory: z.string().describe('The product category identified from the prompt (e.g., fintech, healthcare, e-commerce, developer-tool, social-app)'),
   targetAudience: z.object({
     primary: z.string().describe('Primary audience description'),
@@ -583,6 +588,11 @@ export interface PipelineContext {
   phase2?: {
     competitorResearch: CompetitorResearch
     topCompetitorScreenshot?: string
+    referenceScreenshots?: Array<{
+      url: string
+      screenshot: string
+      source: 'clone-target' | 'competitor' | 'inspiration'
+    }>
     trendResearch: TrendResearch
     userPsychology: UserPsychology
   }

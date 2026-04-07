@@ -19,7 +19,7 @@ export const EXECUTION_MODEL = Models.AnthropicClaudeHaiku45
 export const DEFAULT_MODEL = Models.OpenAIGPT51CodexMini
 
 export const AGENT_MODELS = {
-  promptAnalyst: Models.OpenAIGPT51CodexMini,
+  promptAnalyst: Models.OpenAIGPT5Mini,
   briefOptimizer: Models.OpenAIGPT5Mini,
   aestheticClassifier: Models.OpenAIGPT5Mini,
   competitorResearch: Models.OpenAIGPT5Mini,
@@ -38,11 +38,11 @@ export const AGENT_MODELS = {
   statesTransitions: Models.OpenAIGPT5Mini,
   accessibility: Models.OpenAIGPT5Mini,
   synthesisValidator: Models.OpenAIGPT5Mini,
-  codingFoundation: Models.AnthropicClaudeHaiku45,
-  codingUI: Models.GoogleGemini3Flash,
+  codingFoundation: Models.MoonshotKimiK25,
+  codingUI: Models.MoonshotKimiK25,
   codingClone: Models.MoonshotKimiK25,
-  codingComponents: Models.AnthropicClaudeHaiku45,
-  codingIntegration: Models.AnthropicClaudeHaiku45,
+  codingComponents: Models.MoonshotKimiK25,
+  codingIntegration: Models.MoonshotKimiK25,
 } as const
 
 export const SUPPORTED_MODELS: string[] = [
