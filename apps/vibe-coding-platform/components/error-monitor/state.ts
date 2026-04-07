@@ -10,6 +10,7 @@ interface State {
 export const useMonitorState = create<State>((set) => ({
   cursor: 0,
   scheduled: false,
-  setCursor: (cursor) => set({ cursor }),
-  setScheduled: (scheduled) => set({ scheduled }),
+  setCursor: (cursor) => set((state) => (state.cursor === cursor ? state : { cursor })),
+  setScheduled: (scheduled) =>
+    set((state) => (state.scheduled === scheduled ? state : { scheduled })),
 }))

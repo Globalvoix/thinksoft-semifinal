@@ -86,6 +86,11 @@ async function screenshotCompetitor(url: string): Promise<string | null> {
 export interface CompetitorResearchResult {
   research: CompetitorResearch
   topCompetitorScreenshot: string | null
+  referenceScreenshots: Array<{
+    url: string
+    screenshot: string
+    source: 'clone-target' | 'competitor' | 'inspiration'
+  }>
 }
 
 export async function runCompetitorResearch(
@@ -126,10 +131,36 @@ Analyze the research data and provide structured competitor intelligence. If Exa
 IMPORTANT: For each competitor, include their real homepage URL (e.g., https://stripe.com, https://linear.app) so we can screenshot and clone their design.`,
   })
 
-  const topCompetitor = object.competitors[0]
-  const topCompetitorScreenshot = topCompetitor?.url
-    ? await screenshotCompetitor(topCompetitor.url)
-    : null
+  const referenceScreenshots: CompetitorResearchResult['referenceScreenshots'] = []
 
-  return { research: object, topCompetitorScreenshot }
+  if (analysis.buildIntent === 'clone' && analysis.cloneTargets.length > 0) {
+    for (const target of analysis.cloneTargets.slice(0, 4)) {
+      if (!target.url) continue
+      const screenshot = await screenshotCompetitor(target.url)
+      if (screenshot) {
+        referenceScreenshots.push({
+          url: target.url,
+          screenshot,
+          source: 'clone-target',
+        })
+      }
+    }
+  }
+
+  for (const competitor of object.competitors.slice(0, 3)) {
+    const screenshot = await screenshotCompetitor(competitor.url)
+    if (screenshot) {
+      referenceScreenshots.push({
+        url: competitor.url,
+        screenshot,
+        source: 'competitor',
+      })
+    }
+  }
+
+  const topCompetitor = object.competitors[0]
+  const topCompetitorScreenshot =
+    referenceScreenshots.find((s) => s.url === topCompetitor?.url)?.screenshot ?? null
+
+  return { research: object, topCompetitorScreenshot, referenceScreenshots }
 }

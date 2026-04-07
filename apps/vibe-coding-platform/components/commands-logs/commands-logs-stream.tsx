@@ -17,7 +17,7 @@ export function CommandLogsStream() {
   const upsertCommand = useSandboxStore((state) => state.upsertCommand)
 
   const ref = useRef<StreamingCommandLogs>({})
-  const prevSandboxId = useRef<string | undefined>()
+  const prevSandboxId = useRef<string | undefined>(undefined)
 
   // Only re-run the effect when the SET of pending command IDs changes,
   // NOT on every log line (which would update `commands` on every addLog call

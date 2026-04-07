@@ -16,7 +16,6 @@ const anthropic = createAnthropic({
 
 const openai = createOpenAI({
   apiKey: process.env.OPENAI_API_KEY,
-  compatibility: 'strict',
 })
 
 export interface ModelOptions {
@@ -41,6 +40,13 @@ const OPENAI_CODEX_MODELS = new Set([
 const OPENAI_STANDARD_MODELS = new Set([
   Models.OpenAIGPT51CodexMini,
   Models.OpenAIGPT5Mini,
+])
+
+const GOOGLE_MODELS = new Set([
+  Models.GoogleGemini25Pro,
+  Models.GoogleGemini25Flash,
+  Models.GoogleGemini20Flash,
+  Models.GoogleGemini3Flash,
 ])
 
 function stripProvider(modelId: string): string {
@@ -85,6 +91,12 @@ export function getModelOptions(
   if (OPENAI_STANDARD_MODELS.has(modelId as Models)) {
     return {
       model: openai(stripProvider(modelId)),
+    }
+  }
+
+  if (GOOGLE_MODELS.has(modelId as Models)) {
+    return {
+      model: gateway(modelId),
     }
   }
 

@@ -17,6 +17,8 @@ export async function runPromptAnalyst(
 ## Your Tasks
 
 ### Identification Tasks
+0. **Build Intent Detection**: Decide if this is a full clone request or an original project. If user says "clone", "exactly like", "recreate [brand]", classify as buildIntent="clone".
+   - For clone requests, extract cloneTargets with brand name and URL if known.
 1. **Product Category**: Identify what kind of product this is — fintech, healthcare, e-commerce, developer-tool, social-app, education, gaming, etc.
 2. **Target Audience**: Extract who will use this. Look for explicit mentions AND infer from the product type.
 3. **Scale Signal**: Determine scope — is this a single landing page, a multi-page site, a web app with routes, a full platform?
