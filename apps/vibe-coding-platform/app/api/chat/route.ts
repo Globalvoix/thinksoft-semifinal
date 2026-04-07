@@ -50,11 +50,20 @@ function buildConversationContext(messages: ChatUIMessage[]): string {
 }
 
 function isIterationRequest(messages: ChatUIMessage[]): boolean {
+  const getToolName = (part: ChatUIMessage['parts'][number]): string | null => {
+    if ('toolName' in part && typeof part.toolName === 'string') return part.toolName
+    if (typeof part.type === 'string' && part.type.startsWith('tool-')) {
+      return part.type.slice(5)
+    }
+    return null
+  }
+
   const hasExistingSandbox = messages.some((m) =>
     m.parts?.some(
-      (p) =>
-        (p.type === 'tool' && 'toolName' in p && (p as { toolName: string }).toolName === 'createSandbox') ||
-        (p.type === 'tool' && 'toolName' in p && (p as { toolName: string }).toolName === 'generateFiles')
+      (p) => {
+        const toolName = getToolName(p)
+        return toolName === 'createSandbox' || toolName === 'generateFiles'
+      }
     )
   )
   const hasErrorReport = messages.some((m) =>
