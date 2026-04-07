@@ -2,6 +2,7 @@ import { generateObject } from 'ai'
 import { getAgentModel } from '../../gateway'
 import { AGENT_MODELS } from '../../constants'
 import Exa from 'exa-js'
+import { FirecrawlAppV1 as FirecrawlApp } from '@mendable/firecrawl-js'
 import {
   trendResearchSchema,
   type TrendResearch,
@@ -78,4 +79,35 @@ Analyze trends and provide actionable recommendations. Each trend should include
   })
 
   return object
+}
+
+export async function runInspirationScreenshotResearch(
+  analysis: PromptAnalysis
+): Promise<Array<{ url: string; screenshot: string; source: 'inspiration' }>> {
+  const apiKey = process.env.FIRECRAWL_API_KEY
+  if (!apiKey || analysis.buildIntent === 'clone') return []
+
+  const urls = [
+    `https://mobbin.com`,
+    `https://www.heroui.com`,
+  ]
+
+  const firecrawl = new FirecrawlApp({ apiKey })
+  const screenshots: Array<{ url: string; screenshot: string; source: 'inspiration' }> = []
+
+  for (const url of urls) {
+    try {
+      const result = await firecrawl.scrapeUrl(url, {
+        formats: ['screenshot'],
+      })
+      if (result.success && result.screenshot) {
+        screenshots.push({ url, screenshot: result.screenshot, source: 'inspiration' })
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.warn(`[TrendResearch] Firecrawl screenshot failed for ${url}: ${message}`)
+    }
+  }
+
+  return screenshots
 }

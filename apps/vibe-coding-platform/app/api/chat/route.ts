@@ -12,7 +12,7 @@ import { getModelOptions } from '@/ai/gateway'
 import { formatWhitelistForPrompt } from '@/ai/constraints'
 import { checkBotId } from 'botid/server'
 import { tools } from '@/ai/tools'
-import { runFullPipeline, collectDependencies } from '@/ai/agents/pipeline'
+import { runFastPipeline, collectDependencies } from '@/ai/agents/pipeline'
 import { autoRecall } from '@/lib/memory'
 import { getSandboxCredentials } from '@/lib/sandbox-credentials'
 import { Sandbox } from '@vercel/sandbox'
@@ -87,9 +87,9 @@ export async function POST(req: Request) {
           const progressId = crypto.randomUUID()
           try {
             writer.write({ type: 'text-start', id: progressId })
-            writer.write({ type: 'text-delta', id: progressId, delta: 'Running multi-agent design pipeline — analyzing your prompt across 25 specialized agents...\n\n' })
+            writer.write({ type: 'text-delta', id: progressId, delta: 'Optimizing your prompt (GPT-5 Mini), routing clone-vs-project research, then handing coding to Kimi K2.5...\n\n' })
 
-            const { spec, clarificationNeeded, ctx: pipelineCtx } = await runFullPipeline(
+            const { spec, clarificationNeeded, ctx: pipelineCtx } = await runFastPipeline(
               userMessage,
               conversationContext,
               (progress) => {
@@ -153,11 +153,11 @@ export async function POST(req: Request) {
             orchestratorModelId = AGENT_MODELS.codingIntegration
 
             console.log(
-              `[Multi-Agent Pipeline] Complete. Spec length: ${spec.length} characters. ` +
+              `[Fast Pipeline] Complete. Spec length: ${spec.length} characters. ` +
               `Orchestrator: ${orchestratorModelId}`
             )
           } catch (error) {
-            console.error('[Multi-Agent Pipeline] Failed, using fallback')
+            console.error('[Fast Pipeline] Failed, using fallback')
             console.error(error)
             writer.write({ type: 'text-delta', id: progressId, delta: '\nPipeline encountered an error — proceeding with direct generation.\n' })
             writer.write({ type: 'text-end', id: progressId })
