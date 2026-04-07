@@ -380,9 +380,13 @@ Do NOT create new layout — slot into components already built.`,
 
   const phase2 = ctx.phase2
   const topCompetitor = phase2?.competitorResearch?.competitors?.[0]
-  if (topCompetitor) {
+  if (topCompetitor && phase1.promptAnalysis.buildIntent === 'clone') {
+    const screenshotReferences = phase2?.referenceScreenshots
+      ?.filter((s) => s.source === 'clone-target' || s.source === 'competitor')
+      .map((s) => `- ${s.url}: ${s.screenshot}`)
+      .join('\n')
     const screenshotNote = phase2?.topCompetitorScreenshot
-      ? `\n\n## Competitor Screenshot\nA screenshot of ${topCompetitor.name}'s homepage has been captured. Use it as a pixel-level reference for layout structure, spacing proportions, navigation patterns, and visual hierarchy when building the cloned pages.`
+      ? `\n\n## Competitor Screenshot\nA screenshot of ${topCompetitor.name}'s homepage has been captured. Use it as a pixel-level reference for layout structure, spacing proportions, navigation patterns, and visual hierarchy when building the cloned pages.\n\n## All Firecrawl Screenshot References\n${screenshotReferences || '- No extra screenshots available'}`
       : `\n\n## No Screenshot Available\nUse your knowledge of ${topCompetitor.name}'s design system as reference.`
 
     steps.push({
@@ -427,6 +431,31 @@ Use the SAME design tokens already built (from tokens.css / globals.css) but app
 - Use picsum.photos/seed/ for all placeholder images
 
 This is a reference clone, NOT the main app. It lives at /clone route and is for internal comparison only.`,
+    })
+  }
+
+  if (phase1.promptAnalysis.buildIntent === 'project' && (phase2?.referenceScreenshots?.length ?? 0) > 0) {
+    const inspirationRefs = phase2!.referenceScreenshots!
+      .map((s) => `- [${s.source}] ${s.url}: ${s.screenshot}`)
+      .join('\n')
+    steps.push({
+      name: 'Inspiration Adaptation Coder',
+      order: 10,
+      modelId: AGENT_MODELS.codingClone,
+      description: 'Uses Firecrawl visual references (Mobbin, HeroUI, top competitors) and adapts them to the user prompt/brand.',
+      reads: ['reference screenshots', 'all previous outputs'],
+      outputs: ['app/page.tsx', 'components/sections/ (refined)'],
+      instruction: `Use the screenshot references below to refine the primary app UI with production-grade visual quality.
+
+## Screenshot References
+${inspirationRefs}
+
+## Rules
+1. Borrow layout rhythms, hierarchy, spacing, and component composition from references.
+2. Do NOT copy brand identity verbatim — adapt names, copy, and visual accents to match the user prompt.
+3. Prioritize component libraries when useful (HeroUI v3, shadcn-compatible primitives, Radix-based blocks).
+4. Keep all changes inside the main app routes/components (not /clone).
+5. Preserve accessibility and token consistency from previous coding steps.`,
     })
   }
 

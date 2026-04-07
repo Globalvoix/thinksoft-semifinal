@@ -17,7 +17,7 @@ import { runPromptAnalyst } from './phase1/prompt-analyst'
 import { runBriefOptimizer } from './phase1/brief-optimizer'
 import { runAestheticClassifier } from './phase1/aesthetic-classifier'
 import { runCompetitorResearch } from './phase2/competitor-research'
-import { runTrendResearch } from './phase2/trend-research'
+import { runInspirationScreenshotResearch, runTrendResearch } from './phase2/trend-research'
 import { runUserPsychology } from './phase2/user-psychology'
 import { runTypographyAgent } from './phase3/typography'
 import { runColorSystemAgent } from './phase3/color-system'
@@ -87,17 +87,25 @@ export async function runPhase2(
 ): Promise<PipelineContext['phase2']> {
   const { phase1 } = ctx
   if (!phase1) throw new Error('Phase 1 must complete before Phase 2')
+  const intent = phase1.promptAnalysis.buildIntent
 
-  report(onProgress, { phase: 'Phase 2', agent: 'Research Agents', status: 'running', detail: 'Running competitor, trend, and psychology research in parallel' })
+  report(onProgress, {
+    phase: 'Phase 2',
+    agent: 'Research Agents',
+    status: 'running',
+    detail: intent === 'clone'
+      ? 'Clone intent detected — prioritizing Firecrawl screenshot collection + competitor analysis'
+      : 'Project intent detected — gathering UI inspirations + competitor screenshots',
+  })
 
-  const [competitorResult, trendResearch, userPsychology] = await Promise.all([
+  const [competitorResult, trendResearch, userPsychology, inspirationScreenshots] = await Promise.all([
     runCompetitorResearch(phase1.promptAnalysis, phase1.brief).then(result => {
       report(onProgress, { phase: 'Phase 2', agent: 'Competitor Research', status: 'complete', detail: `Found ${result.research.competitors.length} competitors${result.topCompetitorScreenshot ? ' (screenshot captured)' : ''}` })
       return result
     }).catch(err => {
       console.error('[Pipeline] Competitor Research failed:', err?.message)
       report(onProgress, { phase: 'Phase 2', agent: 'Competitor Research', status: 'error', detail: 'Skipped due to error' })
-      return { research: { competitors: [], commonPatterns: { layouts: [], colors: [], typography: [], interactions: [] }, opportunities: [], designBenchmark: 'No benchmark available' }, topCompetitorScreenshot: null }
+      return { research: { competitors: [], commonPatterns: { layouts: [], colors: [], typography: [], interactions: [] }, opportunities: [], designBenchmark: 'No benchmark available' }, topCompetitorScreenshot: null, referenceScreenshots: [] }
     }),
     runTrendResearch(phase1.promptAnalysis, phase1.brief).then(result => {
       report(onProgress, { phase: 'Phase 2', agent: 'Trend Research', status: 'complete', detail: `Found ${result.currentTrends.length} trends` })
@@ -115,11 +123,22 @@ export async function runPhase2(
       report(onProgress, { phase: 'Phase 2', agent: 'User Psychology', status: 'error', detail: 'Skipped due to error' })
       return { mentalModel: { primaryTask: 'Unknown', cognitiveLoad: 'medium' as const, timeContext: 'productive' as const, emotionalState: 'neutral' }, trustSignals: [], anxietyPoints: [], conversionPsychology: { primaryMotivation: 'Unknown', barriers: [], urgencyLevel: 'none' as const } }
     }),
+    runInspirationScreenshotResearch(phase1.promptAnalysis).then(result => {
+      if (result.length > 0) {
+        report(onProgress, { phase: 'Phase 2', agent: 'Inspiration Screenshots', status: 'complete', detail: `${result.length} inspiration screenshots captured` })
+      }
+      return result
+    }).catch(err => {
+      console.error('[Pipeline] Inspiration screenshot research failed:', err?.message)
+      report(onProgress, { phase: 'Phase 2', agent: 'Inspiration Screenshots', status: 'error', detail: 'Skipped due to error' })
+      return []
+    }),
   ])
 
   return {
     competitorResearch: competitorResult.research,
     topCompetitorScreenshot: competitorResult.topCompetitorScreenshot ?? undefined,
+    referenceScreenshots: [...competitorResult.referenceScreenshots, ...inspirationScreenshots],
     trendResearch,
     userPsychology,
   }
@@ -373,6 +392,7 @@ ${ctx.phase1!.brief.emotionalBrief}
 ${ctx.phase1!.brief.productVision}
 
 ## AESTHETIC CLASSIFICATION
+- Build Intent: ${ctx.phase1!.promptAnalysis.buildIntent}
 - Family: ${ctx.phase1!.aestheticClassification.aestheticFamily}
 - Visual Tier: ${ctx.phase1!.aestheticClassification.visualTier}
 - Density: ${ctx.phase1!.aestheticClassification.densityClass}
@@ -393,6 +413,11 @@ ${ctx.phase2!.competitorResearch.competitors.map(c => `- **${c.name}**: ${c.visu
 
 ### Differentiation Opportunities
 ${ctx.phase2!.competitorResearch.opportunities.map(o => `- ${o}`).join('\n')}
+
+### Screenshot References (Firecrawl)
+${ctx.phase2!.referenceScreenshots?.length
+    ? ctx.phase2!.referenceScreenshots.map(s => `- [${s.source}] ${s.url} → ${s.screenshot.slice(0, 120)}...`).join('\n')
+    : '- None captured'}
 
 ## TREND INTELLIGENCE
 ### Current Top Trends
